@@ -35,5 +35,10 @@ def simulate(seed=0):
         ppg[m], lost[m] = 0.0, True
     m = (t >= 240) & (t < 245)                          # glare: sensor saturates
     ppg[m], lost[m] = 25.0, True
+    m = (t >= 570) & (t < 574)                          # readings never arrive
+    ppg[m], lost[m] = np.nan, True
+    step_rate_hz = np.zeros(len(t))
+    for _, a, b, f, _ in PHASES:
+        step_rate_hz[(t >= a) & (t < b)] = f
     return {"t": t, "ppg": ppg, "acc": acc[::FS // FS_ACC], "ambient": ambient,
-            "true_hr": hr, "lost": lost}
+            "true_hr": hr, "step_rate": step_rate_hz * 60, "lost": lost}

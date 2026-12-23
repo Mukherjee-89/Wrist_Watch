@@ -39,10 +39,10 @@ CASES = [
     ("MIN_CONFIDENCE", "0.9 (double)", {"min_confidence": 0.9}),
     ("MIN_CONFIDENCE", "0.045 (10x lower)", {"min_confidence": 0.045}),
     ("MIN_CONFIDENCE", "4.5 (10x higher)", {"min_confidence": 4.5}),
-    ("Cadence tolerance", "2.75 BPM (half)", {"cadence_tolerance": 2.75}),
-    ("Cadence tolerance", "11 BPM (double)", {"cadence_tolerance": 11.0}),
-    ("Cadence tolerance", "0.55 BPM (10x lower)", {"cadence_tolerance": 0.55}),
-    ("Cadence tolerance", "55 BPM (10x higher)", {"cadence_tolerance": 55.0}),
+    ("Cadence tolerance", "2.5 BPM (half)", {"cadence_tolerance": 2.5}),
+    ("Cadence tolerance", "10 BPM (double)", {"cadence_tolerance": 10.0}),
+    ("Cadence tolerance", "0.5 BPM (10x lower)", {"cadence_tolerance": 0.5}),
+    ("Cadence tolerance", "50 BPM (10x higher)", {"cadence_tolerance": 50.0}),
 ]
 
 
@@ -133,11 +133,36 @@ def main():
         w.writeheader()
         w.writerows(summary)
 
-    print(f"\nSUMMARY (mean across seeds 0-{SEED_COUNT-1})")
-    for r in summary:
-        print(f"{r['parameter']:22s} {r['setting']:26s} MAE={r['mae_mean']:.3f} "
-              f"good={r['good_mean']:.1f}% degraded={r['degraded_mean']:.1f}% no-data={r['no_data_mean']:.1f}% "
-              f"MAE-range={r['mae_min']:.2f}-{r['mae_max']:.2f}")
+    # Print a compact, grouped report that is easy to read in PowerShell.
+    print("\n" + "=" * 76)
+    print(f" Q3 PARAMETER SENSITIVITY REPORT  |  AVERAGE OF {SEED_COUNT} SEEDS")
+    print("=" * 76)
+    baseline = next(r for r in summary if r["parameter"] == "Baseline")
+    print("\nBASELINE (reference result)")
+    print("-" * 76)
+    print(f"  MAE: {baseline['mae_mean']:.3f} BPM")
+    print(f"  Good: {baseline['good_mean']:.1f}%   |   Degraded: {baseline['degraded_mean']:.1f}%   |   No data: {baseline['no_data_mean']:.1f}%")
+
+    groups = ["Window", "Filter band", "Flat-line threshold", "SATURATION",
+              "No-data fraction", "MIN_CONFIDENCE", "Cadence tolerance"]
+    for group in groups:
+        selected = [r for r in summary if r["parameter"] == group]
+        if not selected:
+            continue
+        print(f"\n{group.upper()}")
+        print("-" * 76)
+        print(f"{'Test setting':<27} {'MAE':>8} {'Good':>9} {'Degraded':>11} {'No data':>10}")
+        print("." * 76)
+        for r in selected:
+            print(f"{r['setting']:<27} {r['mae_mean']:>8.3f} {r['good_mean']:>8.1f}% {r['degraded_mean']:>10.1f}% {r['no_data_mean']:>9.1f}%")
+
+    print("\nNOTES")
+    print("- MAE is the average heart-rate error in BPM; lower is better.")
+    print("- Good / Degraded / No data are percentages of all evaluated seconds.")
+    print("- Each test changes one parameter while the other settings stay at baseline.")
+    print("\nCSV files with detailed per-seed results and averages were saved in:")
+    print(f"  {OUT}")
+    print("=" * 76)
 
 
 if __name__ == "__main__":
